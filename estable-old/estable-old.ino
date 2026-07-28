@@ -10,16 +10,16 @@ constexpr uint8_t DHT_PIN = D6; // <-- R10K
 constexpr uint8_t DHT_TYPE = DHT22;
 constexpr uint8_t ONE_WIRE_PIN = 0; // Pin D3
 
-constexpr char* SSID = "R******A";
-constexpr char* PASSWORD = "*****8";
+constexpr char* SSID = "NJV";
+constexpr char* PASSWORD = "NQWIFI2025";
 
 // ThingSpeak HTTP Settings
-const String WRITE_API_KEY = "******";
+const String WRITE_API_KEY = "70H0YOM9HZRYP80X";
 constexpr char* SERVER_THINGSPEAK = "api.thingspeak.com";
 
 // Tiempos (Timers)
 constexpr unsigned long INTERVAL_PRINT = 1000; 
-constexpr unsigned long INTERVAL_READ = 1000; 
+constexpr unsigned long INTERVAL_READ = 2500; 
 constexpr unsigned long INTERVAL_THINGSPEAK = 15000; 
 
 /*==================[ Instancias ]================================================*/
@@ -69,6 +69,34 @@ void wifiConnection() {
   Serial.println(WiFi.localIP());  
 }
 
+void diagnosticarPines() {
+  Serial.println("\n--- INICIANDO TEST FÍSICO DE PINES ---");
+  
+  // Array con los pines de tu circuito original
+  // D1(SCL), D2(SDA), D3(DS18B20), D6(DHT22)
+  uint8_t pinesATestear[] = {D1, D2, D3, D6};
+  String nombresPines[] = {"D1 (SCL)", "D2 (SDA)", "D3 (DS18B20)", "D6 (DHT22)"};
+  
+  for (int i = 0; i < 4; i++) {
+    // Forzamos el pin como entrada activando su resistencia interna (pull-up)
+    pinMode(pinesATestear[i], INPUT_PULLUP);
+    delay(10); // Breve pausa para que se estabilice la señal
+    
+    int estadoFisico = digitalRead(pinesATestear[i]);
+    
+    Serial.print("Testeando pin ");
+    Serial.print(nombresPines[i]);
+    Serial.print(": ");
+    
+    // Como tienen pull-up (interno o externo), en reposo deben leer HIGH
+    if (estadoFisico == HIGH) {
+      Serial.println("OK (Lectura HIGH - Bus estable)");
+    } else {
+      Serial.println("¡ALERTA! (Lectura LOW - Posible pin quemado o corto a GND)");
+    }
+  }
+  Serial.println("--------------------------------------\n");
+}
 /*==================[ Lectura de Sensores ]=======================================*/
 
 void dataReadSensorDs18b20() {
@@ -165,10 +193,12 @@ void publishThingSpeak() {
 
 void setup() {
   serialConnection();
-  wifiConnection();
+  diagnosticarPines();
+  // wifiConnection();
 
   dht.begin();
   Wire.begin();
+  
   if (!bmp.begin(0x76)) {
     Serial.println("no BMP detected");
     delay(1000);
